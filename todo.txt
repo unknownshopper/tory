@@ -1,0 +1,34 @@
+    Observaciones y mejoras sugeridas
+
+    Validación de tarifa diaria: En 
+    script.js
+    ya normalizamos dailyRate a número y >= 0. Te sugiero agregar validación UI (p.ej., impedir negativos y formatear a 2 decimales) en #c-dailyRate y #e-dailyRate.
+
+    Fechas y estimado:
+    Orden de fechas: si rentalDueDate < rentStartDate, mostrar aviso y no calcular estimado. Esto evita montos negativos o 0 accidental.
+
+    Zona horaria: 
+    parseAnyDate()
+    + diferencias en ms pueden variar por TZ. Si notas off-by-one en días, podemos normalizar a medianoche (UTC) al calcular.
+    
+    Piezas rentadas en estimado: Ya contemplamos rentedQty en el estimado del modal. Confirma si así lo quieres siempre; si no hay piezas rentadas, hoy mostramos 1 pieza por defecto. Podemos cambiar a 0 o “-” si prefieres.
+
+    Detalles visibles útiles para cliente:
+    Mostrar también un pequeño desglose: tarifa x días x piezas = total (ya lo mostramos en texto; si quieres, lo ponemos en renglones separados para mayor claridad).
+    Añadir un “Copiar” del total estimado al portapapeles.
+
+    Persistencia (localStorage): Ya estamos guardando dailyRate en localStorage. Al migrar a Firebase, mantendremos el mismo nombre de campo para una transición limpia.
+
+    Rendimiento/UI:
+    Hard reload si ves errores de “ya declarado” (caché del navegador).
+    Si el listado crece, considera virtualizar la tabla o paginar.
+
+    Pruebas rápidas recomendadas:
+        Crear ítem con rentStartDate hoy, rentalDueDate una semana, rentedQty > 1, dailyRate > 0 y validar cálculo.
+
+        Editar esas variables y confirmar que el estimado cambia acorde.
+        Probar rentalDueDate vacío para estimar hasta hoy.
+
+        ¿Quieres que deje el estimado con formato multilinea (tarifa, días, piezas, total) y agregue validación visual en los formularios? Puedo proponerte ese parche de inmediato.
+
+    Resumen: quedó la captura/guardado de tarifa diaria y el detalle en el modal con estimación por periodo. Todo funcionando con localStorage como acordamos.

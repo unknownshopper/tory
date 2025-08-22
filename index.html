@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventarios en Tiempo Real</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <section id="login" class="auth">
+        <div class="auth-card">
+            <h2>Iniciar sesión</h2>
+            <form id="loginForm">
+                <label for="username">Usuario</label>
+                <input id="username" name="username" type="text" placeholder="usuario" required autocomplete="username">
+                <label for="password">Contraseña</label>
+                <input id="password" name="password" type="password" placeholder="••••••••" required autocomplete="current-password">
+                <button type="submit">Entrar</button>
+            </form>
+        </div>
+    </section>
+
+    <section id="dashboard" class="hidden">
+        <header class="dash-header">
+            <div>
+                <h1>Inventarios</h1>
+                <p>Lista de inventarios en tiempo real</p>
+            </div>
+            <div>
+                <button id="createBtn" class="secondary">Crear Item</button>
+                <button id="logoutBtn" class="secondary">Salir</button>
+            </div>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h3>Estatus de Items</h3>
+                <canvas id="statusChart" height="220"></canvas>
+            </div>
+            <div class="card2" id="overview">
+                <h3>Calendario de Gantt</h3>
+                <div class="ov-grid">
+                    <div class="ov-axis" id="ov-axis"></div>
+                    <div class="ov-rows" id="ov-rows"></div>
+                </div>
+            </div>
+            <div class="card" id="revenues">
+                <h3>Ingresos</h3>
+                <div class="rev-controls">
+                  <label>Mes
+                    <input type="month" id="rev-month">
+                  </label>
+                </div>
+                <div class="rev-total" id="rev-total">$0.00</div>
+                <div class="rev-list" id="rev-list"></div>
+            </div>
+            <div class="card full">
+                <h3>Listado</h3>
+                <div class="filters" id="filtersBar">
+                    <input id="f-q" type="text" placeholder="Buscar por nombre o descripción..." />
+                    <select id="f-status">
+                        <option value="">Todos los estatus</option>
+                        <option value="almacen">almacen</option>
+                        <option value="rentado">rentado</option>
+                        <option value="mantenimiento">mantenimiento</option>
+                        <option value="baja">baja</option>
+                    </select>
+                    <input id="f-supplier" list="suppliersList" placeholder="Proveedor" />
+                    <datalist id="suppliersList"></datalist>
+                    <input id="f-dateFrom" type="date" title="Desde (fecha)" />
+                    <input id="f-dateTo" type="date" title="Hasta (fecha)" />
+                    <button id="f-clear" class="secondary" type="button">Limpiar</button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Cliente (actual)</th>
+                            <th>Stock status</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Profile View -->
+    <section id="profile" class="hidden">
+      <div class="container">
+        <div class="profile-card">
+          <div class="profile-toolbar">
+            <h3 id="prof-title">Perfil</h3>
+            <button id="prof-back" class="secondary" type="button">Volver</button>
+          </div>
+          <div class="profile-header">
+            <div id="prof-avatar" class="avatar" aria-hidden="true"></div>
+            <div class="profile-id">
+              <div class="type" id="prof-type"></div>
+              <div class="name" id="prof-name"></div>
+              <div class="stars" id="prof-stars" aria-label="Calificación"></div>
+            </div>
+          </div>
+          <div class="profile-meta">
+            <div class="meta-block">
+              <div class="meta-title">Etiquetas</div>
+              <div id="prof-tags" class="chips"></div>
+            </div>
+            <div class="meta-block">
+              <div class="meta-title">Empresas asociadas</div>
+              <div id="prof-associated" class="chips"></div>
+            </div>
+          </div>
+          <div class="profile-notes">
+            <div class="meta-title">Notas</div>
+            <div id="prof-notes" class="notes mono"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Details Modal -->
+    <div id="detailsModal" class="modal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>Detalles del Item</h3>
+          <button class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <div class="modal-body">
+          <p><strong>Nombre:</strong> <span id="d-name"></span></p>
+          <p><strong>Descripción:</strong> <span id="d-desc"></span></p>
+          <p><strong>Proveedor:</strong> <span id="d-supplier"></span></p>
+          <hr>
+          <p><strong>Estatus:</strong> <span id="d-status"></span></p>
+          <p><strong>Último rentado a:</strong> <span id="d-lastRentedTo" class="link"></span></p>
+          <p><strong>Inicio de renta:</strong> <span id="d-rentStartDate"></span></p>
+          <p><strong>Próxima renta:</strong> <span id="d-nextRentalDate"></span></p>
+          <p><strong>Vencimiento de renta:</strong> <span id="d-rentalDueDate"></span></p>
+          <p><strong>Tarifa diaria:</strong> <span id="d-dailyRate"></span></p>
+          <p><strong>Estimado del periodo:</strong> <span id="d-estimate"></span></p>
+          <p><strong>Último mantenimiento:</strong> <span id="d-lastMaintenanceDate"></span></p>
+          <p><strong>Próximo mantenimiento estimado:</strong> <span id="d-nextMaintenanceDate"></span></p>
+          <hr>
+          <div id="d-timeline" class="timeline hidden">
+            <div class="timeline-header">
+              <span class="badge" id="d-tl-start-label"></span>
+              <span class="spacer"></span>
+              <span class="badge" id="d-tl-end-label"></span>
+            </div>
+            <div class="timeline-track">
+              <div class="timeline-range" id="d-tl-range"></div>
+              <div class="timeline-today" id="d-tl-today" title="Hoy"></div>
+            </div>
+            <div class="timeline-footer">
+              <span id="d-tl-status" class="muted"></span>
+            </div>
+          </div>
+          <hr>
+          <p><strong>Total piezas:</strong> <span id="d-totalQty"></span></p>
+          <p><strong>Rentadas:</strong> <span id="d-rentedQty"></span></p>
+          <p><strong>Disponibles:</strong> <span id="d-availableQty"></span></p>
+        </div>
+        <div class="modal-footer">
+          <button class="secondary" data-close-modal>Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" class="modal modal--primary" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>Editar Item</h3>
+          <button class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <form id="editForm" class="modal-body">
+          <input type="hidden" id="e-id">
+          <label>Nombre
+            <input type="text" id="e-name" required>
+          </label>
+          <label>Descripción
+            <input type="text" id="e-desc" required>
+          </label>
+          <label>Proveedor
+            <input type="text" id="e-supplier" placeholder="Proveedor" required>
+          </label>
+          <label>Estatus
+            <select id="e-status" required>
+              <option value="almacen">almacen</option>
+              <option value="rentado">rentado</option>
+              <option value="mantenimiento">mantenimiento</option>
+              <option value="baja">baja</option>
+            </select>
+          </label>
+          <label>Último rentado a
+            <input type="text" id="e-lastRentedTo" placeholder="Cliente actual">
+          </label>
+          <label id="e-rentStart-wrap">Inicio de renta
+            <input type="date" id="e-rentStartDate">
+          </label>
+          <label>Próxima renta
+            <input type="date" id="e-nextRentalDate">
+          </label>
+          <label id="e-rentalDue-wrap">Vencimiento de renta
+            <input type="date" id="e-rentalDueDate">
+          </label>
+          <label>Total piezas
+            <input type="number" id="e-totalQty" min="0" step="1" placeholder="5">
+          </label>
+          <label>Rentadas
+            <input type="number" id="e-rentedQty" min="0" step="1" placeholder="0">
+          </label>
+          <label>Tarifa diaria (MXN)
+            <input type="number" id="e-dailyRate" min="0" step="0.01" placeholder="0.00">
+          </label>
+          <label>Último mantenimiento
+            <input type="date" id="e-lastMaintenanceDate">
+          </label>
+          <label>Próximo mantenimiento estimado
+            <input type="date" id="e-nextMaintenanceDate">
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="secondary" data-close-modal>Cancelar</button>
+            <button type="submit">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div id="createModal" class="modal modal--primary" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-dialog" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h3>Crear Item</h3>
+          <button class="modal-close" data-close-modal>&times;</button>
+        </div>
+        <form id="createForm" class="modal-body">
+          <label>Nombre
+            <input type="text" id="c-name" required>
+          </label>
+          <label>Descripción
+            <input type="text" id="c-desc" required>
+          </label>
+          <label>Proveedor
+            <input type="text" id="c-supplier" placeholder="Proveedor" required>
+          </label>
+          <label>Estatus
+            <select id="c-status" required>
+              <option value="almacen" selected>almacen</option>
+              <option value="rentado">rentado</option>
+              <option value="mantenimiento">mantenimiento</option>
+              <option value="baja">baja</option>
+            </select>
+          </label>
+          <label>Último rentado a
+            <input type="text" id="c-lastRentedTo" placeholder="Cliente actual">
+          </label>
+          <label id="c-rentStart-wrap">Inicio de renta
+            <input type="date" id="c-rentStartDate">
+          </label>
+          <label>Próxima renta
+            <input type="date" id="c-nextRentalDate">
+          </label>
+          <label id="c-rentalDue-wrap">Vencimiento de renta
+            <input type="date" id="c-rentalDueDate">
+          </label>
+          <label>Total piezas
+            <input type="number" id="c-totalQty" min="0" step="1" value="5">
+          </label>
+          <label>Rentadas
+            <input type="number" id="c-rentedQty" min="0" step="1" value="0">
+          </label>
+          <label>Tarifa diaria (MXN)
+            <input type="number" id="c-dailyRate" min="0" step="0.01" value="0">
+          </label>
+          <label>Último mantenimiento
+            <input type="date" id="c-lastMaintenanceDate">
+          </label>
+          <label>Próximo mantenimiento estimado
+            <input type="date" id="c-nextMaintenanceDate">
+          </label>
+          <div class="modal-footer">
+            <button type="button" class="secondary" data-close-modal>Cancelar</button>
+            <button type="submit">Crear</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <footer>
+      <p>Powered by <a href="https://unknownshoppers.com" target="_blank">The Unknown Shopper</a> &copy; 2025 | Todos los derechos reservados.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="clipro.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
